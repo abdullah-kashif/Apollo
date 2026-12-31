@@ -1,0 +1,110 @@
+// The only code that talks to Apollo. The API key stays here and never reaches the browser.
+import { getStore } from '@netlify/blobs';
+import { json, setupProblem, signedIn } from '../lib/auth.mjs';
+
+const BASE = 'https://api.apollo.io/api/v1';
+const ID = /^[a-f0-9]{24}$/;
+const contacts = () => getStore({ name: 'contacts', consistency: 'strong' });
+
+async function apollo(method, path, query, body) {
+  const url = new URL(BASE + path);
+  for (const [k, v] of Object.entries(query || {}))
+    for (const x of Array.isArray(v) ? v : [v]) url.searchParams.append(Array.isArray(v) ? `${k}[]` : k, String(x));
+  const res = await fetch(url, {
+    method,
+    headers: { 'x-api-key': process.env.APOLLO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, data: await res.json().catch(() => ({})) };
+}
+const reason = d => d?.error_details?.message || d?.error_message || (typeof d?.error === 'string' ? d.error : '') || d?.message || '';
+function fail({ status, data }) {
+  const help = {
+    401: 'Apollo rejected the API key. Check APOLLO_API_KEY in Netlify.',
+    402: 'Apollo says you are out of credits.',
+    403: 'This Apollo key is not allowed to do that. Use a master key, or check that your plan includes API access.',
+    422: 'Apollo could not accept that request.',
+    429: 'Apollo is receiving too many requests. Wait a minute, then try again.',
+  };
+  return json({ error: [help[status] || `Apollo returned an error (${status}).`, reason(data)].filter(Boolean).join(' ').slice(0, 400), apollo: status }, 502);
+}
+const strings = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x.trim()).slice(0, n).map(x => x.trim().slice(0, 120));
+
+const routes = {
+  async 'POST search'(b) {
+    const domains = strings(b.domains, 20);
+    if (!domains.length) return json({ error: 'Enter a company website.' }, 400);
+    const q = { q_organization_domains_list: domains, per_page: 25, page: Math.min(500, Math.max(1, Number(b.page) || 1)) };
+    const titles = strings(b.titles, 30), country = strings([b.country], 1);
+    if (titles.length) q.person_titles = titles;
+    if (country.length) q.person_locations = country;
+    if (b.verified) q.contact_email_status = ['verified'];
+    if (typeof b.q === 'string' && b.q.trim()) q.q_keywords = b.q.trim().slice(0, 200);
+    const r = await apollo('POST', '/mixed_people/api_search', q);
+    if (r.status !== 200) return fail(r);
+    return json({ total: r.data.total_entries ?? r.data.pagination?.total_entries ?? 0, people: r.data.people || [] });
+  },
+
+  // Spends credits. The page always asks first.
+  async 'POST reveal'(b) {
+    const ids = strings(b.ids, 11);
+    if (!ids.length || ids.length > 10 || !ids.every(i => ID.test(i))) return json({ error: 'Send 1 to 10 valid people.' }, 400);
+    const q = b.phone === true ? { reveal_phone_number: true, poll_only: true } : {};
+    const r = await apollo('POST', '/people/bulk_match', q, { details: ids.map(id => ({ id })) });
+    if (r.status !== 200) return fail(r);
+    const pending = r.data.phone_enrichment?.status === 'pending';
+    return json({
+      matches: r.data.matches || [],
+      phoneRequest: b.phone === true && pending ? String(r.data.request_id_str || '') : '',
+    });
+  },
+
+  async 'POST phones'(b) {
+    const id = String(b.request || '');
+    if (!/^-?\d{1,20}$/.test(id)) return json({ error: 'That phone lookup is not valid.' }, 400);
+    const r = await apollo('GET', `/webhook_result/${id}`);
+    const code = `${r.data.error_details?.code || ''} ${r.data.error_code || ''}`;
+    if (r.status === 404 && /pending/i.test(code)) return json({ state: 'pending' });
+    if (r.status === 404 || r.status === 410) return json({ state: 'gone' });
+    if (r.status !== 200) return fail(r);
+    if (r.data.webhook_status === 'failed') return json({ state: 'failed' });
+    if (!r.data.webhook_result) return json({ state: 'pending' });
+    return json({ state: 'done', people: (r.data.webhook_result.people || []).map(p => ({
+      id: p.id,
+      phones: (p.phone_numbers || []).filter(x => x.sanitized_number).map(x => ({ n: String(x.sanitized_number), t: String(x.type_cd || ''), dnc: x.dnc_status_cd === 'found' })),
+    })) });
+  },
+
+  async 'GET credits'() {
+    const r = await apollo('GET', '/users/api_profile', { include_credit_usage: true });
+    return r.status === 200 ? json({ left: r.data.num_credits_remaining ?? null }) : fail(r);
+  },
+
+  async 'GET contacts'() {
+    const store = contacts(), { blobs } = await store.list(), all = [];
+    for (let i = 0; i < blobs.length; i += 25)
+      all.push(...await Promise.all(blobs.slice(i, i + 25).map(x => store.get(x.key, { type: 'json' }))));
+    return json({ contacts: all.filter(Boolean) });
+  },
+  async 'PUT contacts'(b) {
+    if (!ID.test(b.id || '') || JSON.stringify(b).length > 20000) return json({ error: 'That contact is not valid.' }, 400);
+    await contacts().setJSON(b.id, b);
+    return json({ ok: true });
+  },
+};
+
+export default async req => {
+  const problem = setupProblem();
+  if (problem) return json({ error: problem }, 500);
+  if (!signedIn(req)) return json({ error: 'Sign in first.' }, 401);
+  const run = routes[`${req.method} ${new URL(req.url).pathname.split('/').pop()}`];
+  if (!run) return json({ error: 'Not found' }, 404);
+  try {
+    return await run(req.method === 'GET' ? {} : (await req.json().catch(() => null)) || {});
+  } catch (e) {
+    console.error(e);
+    return json({ error: 'The server could not finish that request.' }, 502);
+  }
+};
+
+export const config = { path: ['/api/search', '/api/reveal', '/api/phones', '/api/credits', '/api/contacts'] };
