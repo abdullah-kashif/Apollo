@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>POC finder</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151613);--ink:light-dark(#171814,#f4f4ef);--soft:light-dark(#5b5d55,#a9aba1);--line:light-dark(#dcddd6,#33352f);--panel:light-dark(#f3f4ef,#1f211c);--act:light-dark(#0b62c4,#7cc0ff);--on:light-dark(#ffffff,#0b1a28);--good:light-dark(#1c6b3c,#8fdcab);--warn:light-dark(#a33a12,#ffb08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px 16px 96px}
+h1{font-size:32px;line-height:1.05;font-weight:600;margin:0}
+button,input,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 14px}
+button{cursor:pointer;font-weight:500}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--act);color:var(--on);border-color:var(--act);font-weight:600}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--act);margin:0;flex:none}
+small,.soft{color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#login{max-width:360px;margin:18vh auto 0;padding:0 16px;display:grid;gap:16px}#lmsg{margin:0;color:var(--warn)}
+</style></head><body>
+<form id="login" hidden>
+<h1>POC finder</h1>
+<label class="f">Password<input id="pw" type="password" autocomplete="current-password" required></label>
+<button class="go">Sign in</button><p id="lmsg" role="alert"></p>
+</form>
+<main id="app" hidden>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:20px}
+#credits{font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--soft)}
+.tabs [aria-selected=true]{color:var(--ink);border-color:var(--act);font-weight:600}
+</style>
+<header><h1>POC finder</h1><div class="soft">Apollo credits left: <span id="credits">not loaded</span> <button id="out" style="margin-left:12px">Sign out</button></div></header>
+<div class="tabs" role="tablist"><button role="tab" id="t-find" aria-selected="true">Find people</button><button role="tab" id="t-saved" aria-selected="false">Revealed contacts (<span id="nsaved">0</span>)</button></div>
+
+<style>
+#filters{display:grid;grid-template-columns:2fr 1.4fr 1fr auto;gap:12px;align-items:end}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--soft)}label.f input{color:var(--ink);font-size:16px;width:100%}
+#roles{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#roles button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.checks{display:flex;flex-wrap:wrap;gap:4px 24px}.checks label{display:flex;gap:8px;align-items:center;min-height:44px}
+#msg{margin:12px 0;padding:12px 14px;border-radius:8px;background:var(--panel);overflow-wrap:anywhere}
+@media(max-width:760px){#filters{grid-template-columns:1fr 1fr}#filters label:first-child{grid-column:1/-1}}
+</style>
+<section id="find">
+<form id="filters">
+<label class="f">Search name or job title<input id="q" type="search" placeholder="e.g. sales, import, manager" autocomplete="off"></label>
+<label class="f">Company website<input id="dom" value="emirateslogistics.com" autocomplete="off" spellcheck="false"></label>
+<label class="f">Country<input id="ctry" list="clist" placeholder="All countries" autocomplete="off"></label>
+<button class="go" id="search">Search</button>
+<datalist id="clist"></datalist>
+</form>
+<div id="roles" role="group" aria-label="Role"></div>
+<div class="checks"><label><input type="checkbox" id="ver" checked>Verified email only</label></div>
+</section>
+<section id="savedbar" hidden>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end"><label class="f" style="flex:1 1 260px">Search revealed contacts<input id="sq" type="search" placeholder="Name, title, company, country, email" autocomplete="off"></label><button class="go" id="xls">Download Excel</button></div>
+</section>
+<div id="msg" role="status" hidden></div>
+
+<style>
+#count{font-weight:600;margin:16px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--soft);font-weight:500;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}
+th:first-child,td:first-child{width:40px}
+td b{font-weight:600}td button{min-height:44px;padding:6px 12px;font-size:14px}
+.ok{color:var(--good);font-size:13px;display:block}.bad{color:var(--warn);font-size:13px;display:block;font-weight:600}
+a{color:var(--act)}
+#pager{display:flex;gap:12px;align-items:center;margin-top:16px}
+#bar{position:fixed;inset:auto 0 0 0;background:var(--panel);border-top:1px solid var(--line);padding:10px 16px;z-index:2}
+#bar>div{max-width:1208px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#bar span{margin-right:auto;font-weight:600}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 6.5em;width:auto!important}.stack td::before{content:attr(data-l);float:left;margin-left:-6.5em;color:var(--soft);font-size:14px}}
+</style>
+<div id="count"></div>
+<table class="stack"><thead><tr><th><input type="checkbox" id="all" aria-label="Select everyone on this page"></th><th>Name</th><th>Job title</th><th>Company</th><th>Location</th><th>Email</th><th>Phone</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="pager" hidden><button id="prev">Previous</button><span id="pg"></span><button id="next">Next</button></div>
+<div id="bar" hidden><div><span id="nsel"></span><button id="clear">Clear</button><button id="be">Reveal emails</button><button class="go" id="bp">Reveal emails and phones</button></div></div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(460px,calc(100vw - 32px));padding:24px}
+dialog::backdrop{background:#000a}dialog h2{margin:0 0 8px;font-size:22px;line-height:1.2}dialog div{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+</style>
+<dialog id="dlg"><h2 id="dt"></h2><p id="db" style="margin:0"></p><div><button id="no">Cancel</button><button class="go" id="yes">Spend credits</button></div></dialog>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
+<script src="/app.js"></script>
+</body></html>
