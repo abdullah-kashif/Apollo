@@ -4,6 +4,8 @@ import { json, setupProblem, signedIn } from '../lib/auth.mjs';
 
 const BASE = 'https://api.apollo.io/api/v1';
 const ID = /^[a-f0-9]{24}$/;
+// Strip spaces, line breaks and quotes that can come along when the key is pasted into Netlify.
+const apiKey = () => String(process.env.APOLLO_API_KEY || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
 const contacts = () => getStore({ name: 'contacts', consistency: 'strong' });
 
 async function apollo(method, path, query, body) {
@@ -12,7 +14,7 @@ async function apollo(method, path, query, body) {
     for (const x of Array.isArray(v) ? v : [v]) url.searchParams.append(Array.isArray(v) ? `${k}[]` : k, String(x));
   const res = await fetch(url, {
     method,
-    headers: { 'x-api-key': process.env.APOLLO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+    headers: { 'x-api-key': apiKey(), 'content-type': 'application/json', accept: 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
   return { status: res.status, data: await res.json().catch(() => ({})) };
