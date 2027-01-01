@@ -108,6 +108,15 @@ const routes = {
       all.push(...await Promise.all(blobs.slice(i, i + 25).map(x => store.get(x.key, { type: 'json' }))));
     return json({ contacts: all.filter(Boolean) });
   },
+  async 'DELETE contacts'(b) {
+    if (!Array.isArray(b.ids) || !b.ids.length || b.ids.length > 25 ||
+        !b.ids.every(id => typeof id === 'string' && ID.test(id))) {
+      return json({error:'Choose valid saved contacts.'},400);
+    }
+    const store = contacts(), ids = [...new Set(b.ids)];
+    const outcomes = await Promise.allSettled(ids.map(id => store.delete(id)));
+    return json({deleted:ids.filter((_,i) => outcomes[i].status === 'fulfilled')});
+  },
   async 'PUT contacts'(b) {
     if (!ID.test(b.id || '') || JSON.stringify(b).length > 20000) return json({ error: 'That contact is not valid.' }, 400);
     await contacts().setJSON(b.id, b);
