@@ -33,6 +33,26 @@ function fail({ status, data }) {
 const strings = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x.trim()).slice(0, n).map(x => x.trim().slice(0, 120));
 
 const routes = {
+  async 'POST companies'(b) {
+    const name = String(b.name || '').trim().slice(0,120);
+    if (name.length < 2) return json({error:'Enter a company name.'},400);
+    const directory = b.confirmOneCredit === true;
+    const query = {q_organization_name:name, page:1, per_page:directory ? 100 : 20};
+    const r = directory ? await apollo('POST','/mixed_companies/search',query)
+      : await apollo('POST','/accounts/search',null,query);
+    if (r.status !== 200) return fail(r);
+    const companies = [];
+    for (const item of [...(r.data.organizations || []), ...(r.data.accounts || [])]) {
+      const raw = item.primary_domain || item.domain || item.website_url || item.organization?.primary_domain;
+      if (!raw || !item.name) continue;
+      try {
+        const domain = new URL('https://' + String(raw).replace(/^https?:\/\//i,'')).hostname.replace(/^www\./,'');
+        if (domain.includes('.') && !companies.some(c=>c.domain===domain)) companies.push({name:item.name,domain});
+      } catch {}
+    }
+    return json({companies});
+  },
+
   async 'POST search'(b) {
     const domains = strings(b.domains, 20);
     if (!domains.length) return json({ error: 'Enter a company website.' }, 400);
@@ -109,4 +129,4 @@ export default async req => {
   }
 };
 
-export const config = { path: ['/api/search', '/api/reveal', '/api/phones', '/api/credits', '/api/contacts'] };
+export const config = { path: ['/api/companies', '/api/search', '/api/reveal', '/api/phones', '/api/credits', '/api/contacts'] };
