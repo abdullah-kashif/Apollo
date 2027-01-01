@@ -32,6 +32,25 @@ function fail({ status, data }) {
 }
 const strings = (v, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x.trim()).slice(0, n).map(x => x.trim().slice(0, 120));
 
+const retention = 30 * 86400000;
+async function changeTrash(b,restore) {
+  if (!Array.isArray(b.ids) || !b.ids.length || b.ids.length>25 || !b.ids.every(id=>typeof id==='string' && ID.test(id)))
+    return json({error:'Select valid contacts.'},400);
+  const store=contacts();
+  const changes=await Promise.allSettled([...new Set(b.ids)].map(async id=>{
+    const rec=await store.getWithMetadata(id,{type:'json'});
+    if (!rec || !rec.data?.id || Boolean(rec.data.deletedAt)!==restore) return;
+    const data={...rec.data};
+    if (restore) {
+      if(Date.now()-data.deletedAt>=retention)return;
+      delete data.deletedAt;
+    } else data.deletedAt=Date.now();
+    const result=await store.setJSON(id,data,{onlyIfMatch:rec.etag});
+    if(result.modified)return id;
+  }));
+  return json({[restore?'restored':'deleted']:changes.map(x=>x.value).filter(Boolean)});
+}
+
 const routes = {
   async 'POST companies'(b) {
     const name = String(b.name || '').trim().slice(0,120);
@@ -106,20 +125,24 @@ const routes = {
     const store = contacts(), { blobs } = await store.list(), all = [];
     for (let i = 0; i < blobs.length; i += 25)
       all.push(...await Promise.all(blobs.slice(i, i + 25).map(x => store.get(x.key, { type: 'json' }))));
-    return json({ contacts: all.filter(Boolean) });
+    return json({ contacts: all.filter(c=>c?.id && !c.deletedAt),
+      trash: all.filter(c=>c?.id && c.deletedAt && Date.now()-c.deletedAt<retention)
+        .map(({id,name,company,deletedAt})=>({id,name,company,expires:deletedAt+retention})) });
   },
   async 'DELETE contacts'(b) {
-    if (!Array.isArray(b.ids) || !b.ids.length || b.ids.length > 25 ||
-        !b.ids.every(id => typeof id === 'string' && ID.test(id))) {
-      return json({error:'Choose valid saved contacts.'},400);
-    }
-    const store = contacts(), ids = [...new Set(b.ids)];
-    const outcomes = await Promise.allSettled(ids.map(id => store.delete(id)));
-    return json({deleted:ids.filter((_,i) => outcomes[i].status === 'fulfilled')});
+    return changeTrash(b,false);
+  },
+  async 'POST restore'(b) {
+    return changeTrash(b,true);
   },
   async 'PUT contacts'(b) {
     if (!ID.test(b.id || '') || JSON.stringify(b).length > 20000) return json({ error: 'That contact is not valid.' }, 400);
-    await contacts().setJSON(b.id, b);
+    delete b.deletedAt;
+    const store=contacts();
+    const prev=await store.getWithMetadata(b.id,{type:'json'});
+    if(prev?.data?.deletedAt && Date.now()-prev.data.deletedAt<retention)return json({error:'Restore this contact from Trash first.'},409);
+    const result=await store.setJSON(b.id,b,prev?{onlyIfMatch:prev.etag}:{onlyIfNew:true});
+    if(!result.modified)return json({error:'Contact changed. Refresh and try again.'},409);
     return json({ ok: true });
   },
 };
@@ -138,4 +161,4 @@ export default async req => {
   }
 };
 
-export const config = { path: ['/api/companies', '/api/search', '/api/reveal', '/api/phones', '/api/credits', '/api/contacts'] };
+export const config = { path: ['/api/restore', '/api/companies', '/api/search', '/api/reveal', '/api/phones', '/api/credits', '/api/contacts'] };
