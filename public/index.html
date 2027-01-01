@@ -128,12 +128,11 @@ main{max-width:1840px;padding-inline:clamp(12px,1.5vw,28px)}
 .stack td:nth-child(7) div{word-break:normal;overflow-wrap:break-word}
 @media(min-width:1101px){
  .stack :is(th,td){padding-inline:6px}
- .stack :is(th,td):nth-child(2){width:22%}
- .stack td:nth-child(2){max-width:1px}
- .stack :is(th,td):nth-child(3){width:11%}
- .stack :is(th,td):nth-child(6){min-width:146px;width:17%}
- .stack :is(th,td):nth-child(7){min-width:192px;width:15%}
- .stack td:nth-child(7) div{white-space:nowrap}
+ .stack{table-layout:fixed}
+ .stack th:nth-child(2){width:clamp(162px,14vw,188px)}
+ .stack th:nth-child(3){width:clamp(124px,12vw,190px)}
+ .stack td:nth-child(7) div{white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+ .stack td:nth-child(6)>span:first-child{display:block;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
 }
 @media(max-width:760px){
  #bar>div{grid-template-columns:minmax(0,1fr) auto}
@@ -150,7 +149,7 @@ main{max-width:1840px;padding-inline:clamp(12px,1.5vw,28px)}
 #company-lookup>button{width:185px}
 #job-tools label{max-width:344px!important}
 #job-tools small{align-self:end!important;padding-bottom:11px}
-@media(min-width:1101px){.stack :is(th,td):nth-child(5){width:16%}}
+
 @media(max-width:820px){
  #company-lookup,#filters{grid-template-columns:repeat(2,minmax(0,1fr))}
  #company-lookup>button{grid-row:2;grid-column:2;justify-self:end;max-width:100%}
