@@ -18,7 +18,7 @@ export default async (request, context) => {
   const ip = context.ip; // Netlify Edge Functions expose the real client IP here
 
   if (ip !== allowedIP) {
-    return new Response("Access denied. Your IP: " + ip, {
+    return new Response("Access denied", {
       status: 403,
       headers: { "content-type": "text/plain", "cache-control": "no-store" },
     });
