@@ -64,14 +64,69 @@ function norm(p,country){
   phones:k.phones||(p.phone_numbers||[]).filter(x=>x.sanitized_number).map(x=>({n:x.sanitized_number,t:x.type||'',dnc:x.dnc_status==='found'})),
   linkedin:k.linkedin||p.linkedin_url||'',hasPhone:p.has_direct_phone==='Yes',req:k.req||'',noEmail:!!k.noEmail,noPhone:!!k.noPhone};
 }
+// Discover job titles from company searches without revealing contact data.
+const jobPanel=el('div'), jobSelect=el('select',{id:'designation'}),
+ jobMore=el('button',{type:'button',textContent:'Load titles'}),
+ jobInfo=el('small',{role:'status'});
+jobPanel.style.cssText='display:flex;align-items:end;flex-wrap:wrap;gap:8px 12px;margin-top:14px';
+const jobLabel=el('label',{className:'f',htmlFor:'designation'},'Designation',jobSelect);
+jobLabel.style.cssText='flex:1 1 250px;max-width:520px;width:100%';
+jobSelect.style.cssText='width:100%;font-size:16px;color:var(--ink);text-overflow:ellipsis';
+jobInfo.style.cssText='flex:1 1 220px;align-self:center';
+jobPanel.append(jobLabel,jobMore,jobInfo);
+$('filters').after(jobPanel);
+let jobKey='',jobPage=1,jobSeq=0;
+const jobNames=new Map();
+function resetJobs(){
+ const key=cleanDoms().join(',');
+ if(key===jobKey && jobSelect.options.length)return;
+ jobKey=key;jobSeq++;jobPage=1;jobNames.clear();
+ jobSelect.replaceChildren(new Option('All designations',''));
+ jobMore.hidden=false;jobMore.disabled=!key;jobMore.textContent='Load titles';
+ jobInfo.textContent=key?'Load job titles for this company.':'Enter a company website.';
+}
+function addJobs(people){
+ const selected=jobSelect.value;
+ for(const person of people){
+  const name=typeof person.title==='string'?person.title.trim():'';
+  if(name && !jobNames.has(name.toLowerCase()))jobNames.set(name.toLowerCase(),name);
+ }
+ jobSelect.replaceChildren(new Option('All designations',''),...[...jobNames.values()].sort((a,b)=>a.localeCompare(b)).map(name=>new Option(name,name)));
+ jobSelect.value=selected;
+}
+async function loadJobs(){
+ resetJobs();if(!on||!jobKey||jobMore.disabled||jobMore.hidden)return;
+ const id=++jobSeq,domains=cleanDoms();jobMore.disabled=true;
+ try{
+  for(let i=0;i<4;i++){
+   jobInfo.textContent='Loading company titles…';
+   const r=await api('search',{domains,page:jobPage});
+   if(id!==jobSeq)return;
+   const people=r.people||[];addJobs(people);
+   const done=people.length<PER || (r.total>0 && jobPage*PER>=r.total);
+   jobMore.hidden=done||jobPage>=500;
+   jobInfo.textContent=jobNames.size+' distinct titles found'+(!done&&jobMore.hidden?' · Search limit reached':'');
+   jobMore.textContent='Load more';jobPage++;
+   if(jobMore.hidden||i===0&&jobPage===2)break;
+  }
+ }catch(e){if(id===jobSeq)jobInfo.textContent=e.message}
+ finally{if(id===jobSeq)jobMore.disabled=false}
+}
+$('dom').addEventListener('input',resetJobs);
+$('dom').addEventListener('change',()=>{resetJobs();if(jobPage===1)loadJobs()});
+jobMore.onclick=loadJobs;
+jobSelect.onchange=()=>{role=0;chips();search()};
+resetJobs();
 async function search(p=1){
+ resetJobs();if(jobPage===1)loadJobs();
  if(!on)return;
  const doms=cleanDoms(); if(!doms.length){say('Enter a company website, such as emirateslogistics.com.');return}
  const my=++seq,country=$('ctry').value.trim(); page=p;
  say('');$('count').textContent='Searching Apollo\u2026';$('search').disabled=true;
  try{
-  const r=await api('search',{q:$('q').value,domains:doms,country,titles:ROLES[role][1]||[],verified:$('ver').checked,page:p});
+  const r=await api('search',{q:$('q').value,domains:doms,country,titles:jobSelect.value?[jobSelect.value]:ROLES[role][1]||[],verified:$('ver').checked,page:p});
   if(my!==seq)return;
+  if(jobKey===doms.join(','))addJobs(r.people||[]);
   total=r.total||0;rows=(r.people||[]).map(x=>norm(x,country));last='';
  }catch(e){if(my!==seq)return;rows=[];total=0;last='failed';say(e.message)}
  finally{if(my===seq)$('search').disabled=false}
@@ -188,7 +243,7 @@ function excel(){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 function show(t){tab=t;$('find').hidden=t!=='find';$('savedbar').hidden=t==='find';$('t-find').ariaSelected=t==='find';$('t-saved').ariaSelected=t!=='find';sel.clear();draw()}
-const chips=()=>$('roles').replaceChildren(...ROLES.map((r,i)=>el('button',{type:'button',textContent:r[0],ariaPressed:String(i===role),onclick:()=>{role=i;chips();search()}})));
+const chips=()=>$('roles').replaceChildren(...ROLES.map((r,i)=>el('button',{type:'button',textContent:r[0],ariaPressed:String(i===role),onclick:()=>{jobSelect.value='';role=i;chips();search()}})));
 $('filters').onsubmit=e=>{e.preventDefault();search()};
 $('ctry').onchange=$('ver').onchange=()=>search();
 $('prev').onclick=()=>search(page-1);$('next').onclick=()=>search(page+1);
