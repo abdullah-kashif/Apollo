@@ -64,6 +64,65 @@ function norm(p,country){
   phones:k.phones||(p.phone_numbers||[]).filter(x=>x.sanitized_number).map(x=>({n:x.sanitized_number,t:x.type||'',dnc:x.dnc_status==='found'})),
   linkedin:k.linkedin||p.linkedin_url||'',hasPhone:p.has_direct_phone==='Yes',req:k.req||'',noEmail:!!k.noEmail,noPhone:!!k.noPhone};
 }
+// Suggest saved accounts while typing. Directory calls need a separate confirmation.
+const companyInput=el('input',{type:'search',autocomplete:'off',placeholder:'e.g. Emirates Logistics',id:'company-name'});
+const findBox=el('div'), nameBox=el('label',{className:'f',htmlFor:'company-name'},'Company name',companyInput);
+const directoryButton=el('button',{type:'button',textContent:'Search Apollo · 1 credit'});
+const companyStatus=el('small',{role:'status'}), optionsBox=el('div');
+findBox.style.cssText='display:flex;gap:8px 12px;align-items:end;flex-wrap:wrap;margin-bottom:12px';
+nameBox.style.cssText='flex:1 1 280px;max-width:520px';
+companyStatus.style.cssText='flex:1 1 220px;align-self:center';
+optionsBox.style.cssText='flex:1 0 100%;max-height:240px;overflow:auto;display:grid;gap:4px';
+findBox.append(nameBox,directoryButton,companyStatus,optionsBox);$('filters').before(findBox);
+const normalizeCompany=value=>value.toLowerCase().replace(/[.,()]/g,' ').replace(/\s+/g,' ').trim().replace(/(?:^| )(?:pvt|private|ltd|limited|inc|llc|plc|corp|corporation)(?: (?:ltd|limited))?$/,'').trim();
+const companyCache=new Map();let companySeq=0,companyTimer;
+function clearCompany(){
+ clearTimeout(companyTimer);companySeq++;optionsBox.replaceChildren();directoryButton.disabled=true;
+ companyStatus.textContent='Search saved companies for free, or enter a website below.';
+}
+clearCompany();
+$('dom').addEventListener('input',()=>{companyInput.value='';clearCompany()});
+function showCompanies(items,key){
+ optionsBox.replaceChildren();
+ const score=c=>normalizeCompany(c.name)===key?0:normalizeCompany(c.name).startsWith(key)?1:2;
+ for(const c of [...items].sort((a,b)=>score(a)-score(b))){
+  const button=el('button',{type:'button',textContent:c.name+' · '+c.domain});
+  button.style.cssText='text-align:left;overflow-wrap:anywhere';
+  button.onclick=()=>{
+   clearCompany();companyInput.value=c.name;$('dom').value=c.domain;
+   companyStatus.textContent='Selected '+c.domain;resetJobs();search();
+  };
+  optionsBox.append(button);
+ }
+}
+async function findCompanies(paid=false){
+ const key=normalizeCompany(companyInput.value), id=++companySeq;
+ if(key.length<2||!on)return;
+ const cacheKey=(paid?'directory:':'saved:')+key;
+ if(paid&&!companyCache.has(cacheKey)){
+  if(!await ask('Search Apollo?', 'Search one page for “'+key+'”? This uses 1 Apollo credit.', 'Use 1 credit')||id!==companySeq){if(id===companySeq)findCompanies();return;}
+ }
+ directoryButton.disabled=paid;companyStatus.textContent='Finding companies…';
+ try{
+  if(!companyCache.has(cacheKey)){
+   const result=await api('companies',{name:key,confirmOneCredit:paid});
+   companyCache.set(cacheKey,result.companies||[]);if(paid)credits();
+  }
+  if(id!==companySeq)return;
+  const items=companyCache.get(cacheKey);
+  showCompanies(items,key);
+  companyStatus.textContent=items.length?'Select a company to search its contacts.':paid?'No matches with a website. Try a shorter name.':'No saved matches. Enter a website or search Apollo.';
+ }catch(e){if(id===companySeq)companyStatus.textContent=e.message}
+ finally{if(id===companySeq)directoryButton.disabled=false}
+}
+companyInput.oninput=()=>{
+ clearCompany();if(normalizeCompany(companyInput.value).length<2)return;
+ directoryButton.disabled=false;companyStatus.textContent='Checking saved companies…';
+ companyTimer=setTimeout(()=>findCompanies(),450);
+};
+companyInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(companyTimer);findCompanies()}if(e.key==='Escape')optionsBox.replaceChildren()};
+directoryButton.onclick=()=>{clearTimeout(companyTimer);findCompanies(true)};
+
 // Discover job titles from company searches without revealing contact data.
 const jobPanel=el('div'), jobSelect=el('select',{id:'designation'}),
  jobMore=el('button',{type:'button',textContent:'Load titles'}),
