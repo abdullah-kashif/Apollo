@@ -185,6 +185,12 @@ body:has(#manual[open]){overflow:hidden}
 .stack td .copy-action{display:block;width:max-content;padding:4px 8px;margin:4px 0 0;min-height:32px;font-size:13px;color:var(--act);background:var(--panel)}
 .contact-action{max-width:100%;width:100%;min-width:0}.contact-action>a,.contact-action>span{display:block;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;padding-block:3px}
 @media(max-width:760px){.stack td .copy-action{min-height:44px}.meter-button{order:3}.history-line select{flex:1 1 175px}.history-line button{padding-inline:8px}}
+
+.stack td .row-copy{display:inline-grid;place-items:center;vertical-align:middle;padding:0;width:36px;min-height:36px;margin-left:6px;color:var(--act);background:var(--panel)}
+@media(min-width:1101px){.stack:has(.row-copy) th:first-child{width:82px}.stack:has(.row-copy) td:first-child{white-space:nowrap}.stack:has(.row-copy) td button:not(.row-copy){padding-inline:6px}}
+@media(max-width:1100px){.stack td .row-copy{margin-left:auto;width:44px;min-height:44px}}
+#copy-many{grid-column:1/-1}
+@media(max-width:760px){body:has(#copy-many:not([hidden])) main{padding-bottom:300px}}
 </style>
 <dialog id="manual" aria-labelledby="manual-title">
 <form method="dialog"><h2 id="manual-title">How to find contacts</h2><button autofocus>Close</button></form>
@@ -193,11 +199,11 @@ body:has(#manual[open]){overflow:hidden}
 <li><h3>Choose a country</h3><p>For people in Pakistan, select <strong>Pakistan</strong>. For all countries, leave <strong>Country</strong> blank.</p></li>
 <li><h3>Find the right person</h3><p>Choose a <strong>Designation</strong>. <strong>Load more</strong> adds more job titles. You can also use a role button or type a name or job title and click <strong>Search</strong>.</p><p>For more results, choose <strong>All roles</strong>, clear the name and country fields, and turn off <strong>Verified email only</strong>.</p></li>
 <li><h3>Get an email or phone number</h3><p>Use saved details for free. Click <strong>Reveal</strong> for missing details. To choose several people, tick their boxes. Check the cost before you click <strong>Spend credits</strong>.</p><p>Click the credit balance to see estimated use today and this month.</p></li>
-<li><h3>Copy, email or call</h3><p>Click <strong>Copy email</strong>, <strong>Copy phone</strong> or <strong>Copy contact</strong>. Click an email to open your default mail app, such as Outlook. Tap a phone link to open the dialer. Do not call numbers marked <strong>Do Not Call</strong>.</p></li>
+<li><h3>Copy, email or call</h3><p>In <strong>Revealed contacts</strong>, click the copy icon beside a checkbox for one row. For several rows, tick the boxes or choose <strong>Select all</strong>, then click <strong>Copy selected rows</strong>. Click a cell in Excel and paste. Click an email to open your default mail app, such as Outlook. Tap a phone link to open the dialer. Do not call numbers marked <strong>Do Not Call</strong>.</p></li>
 <li><h3>Manage saved contacts</h3><p>Open <strong>Revealed contacts</strong> to search or <strong>Download Excel</strong>. Use <strong>Select matches</strong> to tick the filtered results.</p><p><strong>Delete selected</strong> removes contacts for everyone after you confirm. To bring one back, open <strong>Trash</strong> and click <strong>Restore</strong> within 30 days.</p></li>
 </ol></dialog>
 <dialog id="dlg"><h2 id="dt"></h2><p id="db" style="margin:0"></p><div><button id="no">Cancel</button><button class="go" id="yes">Spend credits</button></div></dialog>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
-<script src="/app.js?v=tools7"></script>
+<script src="/app.js?v=rows8"></script>
 </body></html>
