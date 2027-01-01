@@ -11,16 +11,16 @@ export default async (request, context) => {
     // Misconfigured -- deny everything rather than leaving the site open.
     return new Response("Access denied (no ALLOWED_IP configured)", {
       status: 403,
-      headers: { "content-type": "text/plain" },
+      headers: { "content-type": "text/plain", "cache-control": "no-store" },
     });
   }
 
   const ip = context.ip; // Netlify Edge Functions expose the real client IP here
 
   if (ip !== allowedIP) {
-    return new Response("Access denied", {
+    return new Response("Access denied. Your IP: " + ip, {
       status: 403,
-      headers: { "content-type": "text/plain" },
+      headers: { "content-type": "text/plain", "cache-control": "no-store" },
     });
   }
 
