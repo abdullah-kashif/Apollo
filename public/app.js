@@ -1,5 +1,34 @@
 'use strict';
 const $=i=>document.getElementById(i), PER=25, BATCH=10, PHONE=8; // Apollo API: 1 credit per match, 8 more per mobile found
+
+// Appearance is a local preference. Password visibility always starts off.
+function setAppearance(mode) {
+  document.documentElement.dataset.theme = mode;
+  document.querySelectorAll('[data-mode]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  });
+}
+let initialMode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+try {
+  const savedMode = localStorage.getItem('poc-appearance');
+  if (savedMode === 'light' || savedMode === 'dark') initialMode = savedMode;
+} catch {}
+setAppearance(initialMode);
+document.querySelectorAll('[data-mode]').forEach(button => {
+  button.onclick = () => {
+    setAppearance(button.dataset.mode);
+    try { localStorage.setItem('poc-appearance', button.dataset.mode); } catch {}
+  };
+});
+function showPassword(visible) {
+  $('pw').type = visible ? 'text' : 'password';
+  if (!$('eye')) return;
+  $('eye').setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  $('eye').title = $('eye').getAttribute('aria-label');
+  $('eye').classList.toggle('revealed', visible);
+}
+if ($('eye')) $('eye').onclick = () => showPassword($('pw').type === 'password');
+window.addEventListener('pagehide', () => showPassword(false));
 const ROLES=[
  ['All roles',null],
  ['Supply chain and logistics',['supply chain manager','supply chain officer','logistics manager','logistics officer','logistics coordinator','supply chain specialist']],
@@ -160,13 +189,13 @@ $('all').onchange=e=>{list().forEach(p=>e.target.checked?sel.set(p.id,p):sel.del
 $('clear').onclick=()=>{sel.clear();draw()};
 $('be').onclick=()=>reveal([...sel.values()],false);$('bp').onclick=()=>reveal([...sel.values()],true);
 $('t-find').onclick=()=>show('find');$('t-saved').onclick=()=>show('saved');$('sq').oninput=draw;$('xls').onclick=excel;
-function lock(){on=false;$('app').hidden=true;$('login').hidden=false;$('pw').focus()}
+function lock(){showPassword(false);on=false;$('app').hidden=true;$('login').hidden=false;$('pw').focus()}
 async function enter(){
  const r=await api('contacts',null,'GET');
  kept.clear();r.contacts.forEach(c=>kept.set(c.id,c));
  on=true;$('login').hidden=true;$('app').hidden=false;$('lmsg').textContent='';chips();await search();credits();
 }
 $('login').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='';
- try{await api('login',{password:$('pw').value});$('pw').value='';await enter()}catch(x){$('lmsg').textContent=x.message}};
+ showPassword(false);try{await api('login',{password:$('pw').value});$('pw').value='';await enter()}catch(x){$('lmsg').textContent=x.message}};
 $('out').onclick=async()=>{try{await api('login',null,'DELETE')}catch(_){}kept.clear();rows=[];location.reload()};
 enter().catch(e=>{lock();if(!/Sign in|session/.test(e.message))$('lmsg').textContent=e.message});
