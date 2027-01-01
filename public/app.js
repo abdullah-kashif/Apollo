@@ -241,6 +241,39 @@ function draw(){
  }else{$('pager').hidden=true;$('count').textContent=kept.size?`${L.length} of ${kept.size} revealed contacts`:'Nothing revealed yet. Reveal an email or phone under Find people and it stays here.'}
  $('xls').disabled=!L.length;bar();
 }
+const trashButton=el('button',{type:'button',textContent:'Trash'});
+$('xls').after(trashButton);
+const trashDialog=el('dialog',{ariaLabel:'Trash'}),trashList=el('section'),trashNote=el('p',{role:'status'});
+trashDialog.style.cssText='width:560px;max-width:calc(100vw - 24px);max-height:85vh';
+const closeTrash=el('button',{textContent:'Close',type:'button',onclick:()=>trashDialog.close()});
+trashDialog.append(el('h2',{textContent:'Trash'}),closeTrash,trashNote,trashList);
+$('app').append(trashDialog);
+async function updateTrash(){
+ const data=await api('contacts',null,'GET');
+ kept.clear();data.contacts.forEach(p=>kept.set(p.id,p));sel.clear();draw();
+ const items=data.trash||[];trashList.replaceChildren();
+ trashNote.textContent=items.length?'Restore a contact within 30 days to bring it back for everyone.':'Trash is empty. Deleted contacts stay here for 30 days.';
+ for(const p of items){
+  const restore=el('button',{type:'button',textContent:'Restore'});
+  const entry=el('article',{},el('strong',{textContent:[p.name,p.company].filter(Boolean).join(' · ')||'Unnamed'}),el('small',{textContent:'Recover before '+new Date(p.expires).toLocaleString()}),restore);
+  entry.style.cssText='display:grid;gap:6px;padding:14px 0;border-top:1px solid var(--line)';
+  trashList.append(entry);
+  restore.onclick=async()=>{
+   restore.disabled=true;
+   try{
+    const r=await api('restore',{ids:[p.id]});
+    $('sq').value='';await updateTrash();
+    if(r.restored.includes(p.id)){trashDialog.close();say('Contact restored to Revealed contacts for everyone.')}
+    else trashNote.textContent='This contact expired or changed. Check the shared list.';
+   }catch(e){restore.disabled=false;trashNote.textContent=e.message}
+  };
+ }
+}
+trashButton.onclick=async()=>{
+ if(busy)return;
+ trashList.replaceChildren();trashNote.textContent='Loading…';trashDialog.showModal();
+ try{await updateTrash()}catch(e){trashNote.textContent=e.message}
+};
 const removeSelected=el('button',{type:'button',textContent:'Delete selected',hidden:true});
 removeSelected.style.cssText='background:#ac2525;color:white;border-color:#ac2525;grid-column:1/-1';
 $('bar').firstElementChild.append(removeSelected);
@@ -254,7 +287,7 @@ removeSelected.onclick=async()=>{
  const label=chosen.length===1?'1 contact':chosen.length+' contacts';
  const detail=chosen.length===kept.size?'This is the entire saved list. ':'';
  const names=chosen.slice(0,3).map(p=>p.name||'Unnamed').join(', ')+(chosen.length>3?' and '+(chosen.length-3)+' more':'');
- const confirmed=await ask('Are you sure?',detail+'Delete '+label+' from Revealed contacts for ALL users? This cannot be undone. Deleting will not refund credits. Selected: '+names+'. Choose Cancel to keep them.', 'Delete '+label);
+ const confirmed=await ask('Are you sure?',detail+'Delete '+label+' from Revealed contacts for ALL users? You can restore them from Trash for 30 days. After that, they cannot be recovered. Deleting will not refund credits. Selected: '+names+'. Choose Cancel to keep them.', 'Move to Trash');
  if(!confirmed||busy||!on||tab!=='saved')return;
  busy=true;draw();let removed=0;
  try{
@@ -264,7 +297,7 @@ removeSelected.onclick=async()=>{
    for(const id of result.deleted){kept.delete(id);sel.delete(id);removed++}
    rows=rows.filter(p=>!result.deleted.includes(p.id));
   }
-  say(removed===chosen.length?'Deleted '+label+' from the shared list.':'Deleted '+removed+' of '+chosen.length+'. Refresh to check the list.');
+  say(removed===chosen.length?'Moved '+label+' to Trash for 30 days.':'Deleted '+removed+' of '+chosen.length+'. Refresh to check the list.');
  }catch{say('Could not confirm all deletions. Refresh to check the shared list.')}
  finally{busy=false;draw()}
 };
@@ -275,7 +308,7 @@ function bar(){
  const saved=tab==='saved';
  selectMatches.hidden=!saved||!L.length;
  selectMatches.textContent=($('sq').value.trim()?'Select matches':'Select all')+' ('+L.length+')';
- selectMatches.disabled=busy;
+ selectMatches.disabled=busy;trashButton.disabled=busy;
  removeSelected.hidden=!saved||!sel.size;removeSelected.disabled=busy||!on;
  $('be').hidden=saved&&!e.length;$('bp').hidden=saved&&!(e.length||f.length);
  $('be').textContent=`Reveal ${e.length} emails, up to ${e.length} credits`;$('bp').textContent=`Reveal emails and phones, up to ${cost(v)} credits`;
@@ -285,7 +318,7 @@ const cur=p=>({...p,...(kept.get(p.id)||{})});
 const needMail=p=>{p=cur(p);return !p.email&&!p.noEmail};
 const needPhone=p=>{p=cur(p);return !(p.phones&&p.phones.length)&&!p.req&&!p.noPhone};
 const cost=v=>v.filter(needPhone).length*(1+PHONE)+v.filter(p=>!needPhone(p)&&needMail(p)).length;
-const ask=(t,b,action='Spend credits')=>new Promise(r=>{$('yes').textContent=action;$('dt').textContent=t;$('db').textContent=b;const d=$('dlg');let a=false;
+const ask=(t,b,action='Spend credits')=>new Promise(r=>{$('yes').textContent=action;$('dt').textContent=t;$('db').textContent=b;const d=$('dlg');d.style.textAlign=action==='Sign out'?'center':'';d.querySelector('div').style.justifyContent=action==='Sign out'?'center':'';let a=false;
  $('yes').onclick=()=>{a=true;d.close()};$('no').onclick=()=>d.close();d.onclose=()=>r(a);d.showModal();$('no').focus()});
 async function keep(p){kept.set(p.id,p);rows=rows.map(x=>x.id===p.id?{...x,...p}:x);if(sel.has(p.id))sel.set(p.id,p);
  try{await api('contacts',p,'PUT')}catch(_){unsaved=true}}
