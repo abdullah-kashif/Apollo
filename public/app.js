@@ -100,7 +100,14 @@ function draw(){
   if(/^https?:\/\/([a-z]+\.)?linkedin\.com\//i.test(p.linkedin))nm.append(el('br'),el('a',{href:p.linkedin.replace(/^http:/,'https:'),textContent:'LinkedIn',target:'_blank',rel:'noopener'}));
   const tr=el('tr',{},el('td',{},c),nm,el('td',{textContent:p.title||'Not listed'}),el('td',{textContent:p.company}),
    el('td',{textContent:[p.city,p.country].filter(Boolean).join(', ')||'Shown after reveal'}),mailCell(p),phoneCell(p));
-  ['Select','Name','Title','Company','Location','Email','Phone'].forEach((h,i)=>tr.cells[i].dataset.l=h);
+  const companyFirst = $('rows').closest('table').classList.contains('company-first');
+  if(companyFirst) {
+    const [,name,title,company,location]=tr.cells;
+    tr.insertBefore(company,name);
+    tr.insertBefore(location,name);
+  }
+  const labels=companyFirst ? ['Select','Company','Location','Name','Job title','Email','Phone'] : ['Select','Name','Job title','Company','Location','Email','Phone'];
+  labels.forEach((h,i)=>tr.cells[i].dataset.l=h);
   return tr}));
  if(tab==='find'){
   const a=(page-1)*PER+1;
