@@ -29,6 +29,12 @@ function showPassword(visible) {
 }
 if ($('eye')) $('eye').onclick = () => showPassword($('pw').type === 'password');
 window.addEventListener('pagehide', () => showPassword(false));
+const manualButton = $('manual-open');
+if (manualButton) manualButton.onclick = () => {
+  const manual = $('manual');
+  manual.showModal();
+  manual.scrollTop = 0;
+};
 const ROLES=[
  ['All roles',null],
  ['Supply chain and logistics',['supply chain manager','supply chain officer','logistics manager','logistics officer','logistics coordinator','supply chain specialist']],
