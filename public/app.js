@@ -259,7 +259,41 @@ async function refreshShared(){
 }
 window.addEventListener('focus',refreshShared);
 setInterval(refreshShared,60000);
+// Match the six visible columns. Keep empty cells so Excel never shifts values.
+function excelRow(p){
+ const numbers=(p.phones||[]).map(x=>x.n+(x.dnc?' (Do Not Call)':'')).join(' / ');
+ return [p.company,[p.city,p.country].filter(Boolean).join(', '),p.name,p.title,p.email,numbers]
+  .map(value=>String(value??'').replace(/[\t\r\n]+/g,' ').trim());
+}
+async function copyRows(people,button){
+ if(!people.length)return;
+ const data=people.map(excelRow);
+ const safe=v=>/^[=+@-]/.test(v)&&!/^\+?[0-9 ()-]+$/.test(v)?"'"+v:v;
+ const text=data.map(row=>row.map(safe).join('\t')).join('\r\n');
+ try{
+  if(window.ClipboardItem&&navigator.clipboard.write){
+   const table=document.createElement('table');
+   for(const row of data){
+    const tr=table.insertRow();
+    for(const v of row){const cell=tr.insertCell();cell.setAttribute('style','mso-number-format:"\\@";white-space:nowrap');cell.textContent=safe(v)}
+   }
+   await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([table.outerHTML],{type:'text/html'})})]);
+  }else await navigator.clipboard.writeText(text);
+  const previous=button.innerHTML;
+  button.textContent='✓';button.disabled=true;
+  setTimeout(()=>{button.innerHTML=previous;button.disabled=false},1300);
+  say(people.length+' '+(people.length===1?'row':'rows')+' copied. Paste into Excel.');
+ }catch{say('Allow clipboard access or use Download Excel.')}
+}
+function rowIcon(p){
+ const icon=el('button',{type:'button',className:'row-copy',title:'Copy row for Excel',ariaLabel:'Copy row for Excel'});
+ icon.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/></svg>';
+ icon.onclick=()=>copyRows([p],icon);return icon;
+}
+const copyMany=el('button',{type:'button',className:'go',textContent:'Copy selected rows',hidden:true,id:'copy-many'});
+copyMany.onclick=()=>copyRows(list().filter(p=>sel.has(p.id)),copyMany);
 function copier(label,value){
+ if(tab==='saved')return null;
  const button=el('button',{type:'button',className:'copy-action',textContent:label,title:label});
  button.onclick=async()=>{
   try{await navigator.clipboard.writeText(value);button.textContent='Copied';setTimeout(()=>button.textContent=label,1400)}
@@ -296,8 +330,8 @@ function draw(){
   const c=el('input',{type:'checkbox',checked:sel.has(p.id),ariaLabel:'Select '+p.name,onchange:()=>{c.checked?sel.set(p.id,p):sel.delete(p.id);bar()}});
   const nm=el('td',{},el('b',{textContent:p.name||'Unnamed'}));
   if(/^https?:\/\/([a-z]+\.)?linkedin\.com\//i.test(p.linkedin))nm.append(el('br'),el('a',{href:p.linkedin.replace(/^http:/,'https:'),textContent:'LinkedIn',target:'_blank',rel:'noopener'}));
-  nm.append(copier('Copy contact',fullContact(p)));
-  const tr=el('tr',{},el('td',{},c),nm,el('td',{textContent:p.title||'Not listed'}),el('td',{textContent:p.company}),
+  if(tab==='find')nm.append(copier('Copy contact',fullContact(p)));
+  const tr=el('tr',{},el('td',{},c,tab==='saved'?rowIcon(p):null),nm,el('td',{textContent:p.title||'Not listed'}),el('td',{textContent:p.company}),
    el('td',{textContent:[p.city,p.country].filter(Boolean).join(', ')||'Shown after reveal'}),mailCell(p),phoneCell(p));
   const companyFirst = $('rows').closest('table').classList.contains('company-first');
   if(companyFirst) {
@@ -351,7 +385,7 @@ trashButton.onclick=async()=>{
 };
 const removeSelected=el('button',{type:'button',textContent:'Delete selected',hidden:true});
 removeSelected.style.cssText='background:#ac2525;color:white;border-color:#ac2525;grid-column:1/-1';
-$('bar').firstElementChild.append(removeSelected);
+$('bar').firstElementChild.append(copyMany,removeSelected);
 const selectMatches=el('button',{type:'button',hidden:true});
 $('xls').before(selectMatches);
 selectMatches.onclick=()=>{if(busy)return;sel.clear();for(const p of list())sel.set(p.id,p);draw()};
@@ -384,6 +418,7 @@ function bar(){
  selectMatches.hidden=!saved||!L.length;
  selectMatches.textContent=($('sq').value.trim()?'Select matches':'Select all')+' ('+L.length+')';
  selectMatches.disabled=busy;trashButton.disabled=busy;
+ copyMany.hidden=!saved||!sel.size;
  removeSelected.hidden=!saved||!sel.size;removeSelected.disabled=busy||!on;
  $('be').hidden=saved&&!e.length;$('bp').hidden=saved&&!(e.length||f.length);
  $('be').textContent=`Reveal ${e.length} emails, up to ${e.length} credits`;$('bp').textContent=`Reveal emails and phones, up to ${cost(v)} credits`;
