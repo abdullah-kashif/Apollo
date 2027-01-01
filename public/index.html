@@ -37,7 +37,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--soft)}
 .tabs [aria-selected=true]{color:var(--ink);border-color:var(--act);font-weight:600}
 </style>
-<header><h1>POC finder</h1><div class="tools"><div class="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Day</button><button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Night</button></div><div class="soft">Apollo credits left: <span id="credits">not loaded</span></div><button id="out">Sign out</button></div></header>
+<header><h1>POC finder</h1><div class="tools"><div class="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Day</button><button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Night</button></div><div class="soft">Apollo credits left: <span id="credits">not loaded</span></div><button type="button" id="manual-open" aria-haspopup="dialog" aria-controls="manual">Manual</button><button id="out">Sign out</button></div></header>
 <div class="tabs" role="tablist"><button role="tab" id="t-find" aria-selected="true">Find people</button><button role="tab" id="t-saved" aria-selected="false">Revealed contacts (<span id="nsaved">0</span>)</button></div>
 
 <style>
@@ -164,8 +164,34 @@ main{max-width:1840px;padding-inline:clamp(12px,1.5vw,28px)}
  #job-tools small{flex:1 1 120px!important;padding-bottom:0;align-self:center!important}
 }
 </style>
+<style>
+#manual-open{color:var(--act);font-size:14px;font-weight:600}
+#manual{width:620px;max-width:calc(100vw - 24px);max-height:85vh;max-height:85dvh;padding:0;overscroll-behavior:contain}
+body:has(#manual[open]){overflow:hidden}
+#manual form{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:12px 20px;gap:12px;border-bottom:1px solid var(--line)}
+#manual ol{padding:0 24px 6px 48px;margin:0}#manual li{padding:16px 0 16px 4px;border-bottom:1px solid var(--line)}#manual li:last-child{border:0}#manual li::marker{color:var(--act);font-weight:700}
+#manual h3{font-size:17px;margin:0}#manual p{margin:6px 0 0;color:var(--soft)}#manual strong{color:var(--ink);font-weight:600}
+@media(max-width:760px){#manual-open{order:4}#manual ol{padding:0 16px 0 34px}#manual form{padding:10px 14px}#manual h2{font-size:19px}.tools .soft{flex-basis:100%}}
+</style>
+<dialog id="manual" aria-labelledby="manual-title">
+<form method="dialog"><h2 id="manual-title">How to find contacts</h2><button autofocus>Close</button></form>
+<ol>
+<li><h3>Find a company</h3>
+<p><strong>By website</strong> — Enter a website like example.com in <strong>Company website</strong>. You can also paste the full web address. Click <strong>Search</strong>.</p>
+<p><strong>By name</strong> — Type a name in <strong>Company name</strong>. Choose a match with the right website. The website fills in and the search starts. You can leave out “Pvt Ltd” or “Private Limited”.</p>
+<p>Saved matches are free. If you cannot find the company, <strong>Search Apollo</strong> costs 1 credit for one page. You can cancel before you pay.</p></li>
+<li><h3>Choose a country if needed</h3>
+<p><strong>Pakistan only</strong> — Choose Pakistan in <strong>Country</strong> to find people based in Pakistan.</p>
+<p><strong>All countries</strong> — Leave it blank. If you chose a country, clear the field and click <strong>Search</strong>.</p></li>
+<li><h3>Choose a job title if needed</h3>
+<p>Open <strong>Designation</strong> and pick a job title. <strong>Load more</strong> adds titles from more people at this company. It keeps the titles you already have.</p>
+<p>You can also use a role button or type a name or title in <strong>Name or job title</strong> and click <strong>Search</strong>.</p></li>
+<li><h3>See more people</h3><p>Choose <strong>All roles</strong>, clear the name and country fields, and keep the company website. Turn off <strong>Verified email only</strong> to include people without a verified email. Click <strong>Search</strong>. Use <strong>Next</strong> for more results.</p></li>
+<li><h3>Get an email or phone number</h3><p>Click <strong>Reveal</strong> in the Email or Phone column. For several people, tick their boxes first. Check the credit cost. Choose <strong>Spend credits</strong> to continue or <strong>Cancel</strong> to stop.</p></li>
+<li><h3>Find saved contacts</h3><p>Open <strong>Revealed contacts</strong>. Use the search box to find someone or click <strong>Download Excel</strong> to save the list.</p></li>
+</ol></dialog>
 <dialog id="dlg"><h2 id="dt"></h2><p id="db" style="margin:0"></p><div><button id="no">Cancel</button><button class="go" id="yes">Spend credits</button></div></dialog>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
-<script src="/app.js?v=lookup6"></script>
+<script src="/app.js?v=manual1"></script>
 </body></html>
