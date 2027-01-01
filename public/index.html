@@ -172,6 +172,19 @@ body:has(#manual[open]){overflow:hidden}
 #manual ol{padding:0 24px 6px 48px;margin:0}#manual li{padding:16px 0 16px 4px;border-bottom:1px solid var(--line)}#manual li:last-child{border:0}#manual li::marker{color:var(--act);font-weight:700}
 #manual h3{font-size:17px;margin:0}#manual p{margin:6px 0 0;color:var(--soft)}#manual strong{color:var(--ink);font-weight:600}
 @media(max-width:760px){#manual-open{order:4}#manual ol{padding:0 16px 0 34px}#manual form{padding:10px 14px}#manual h2{font-size:19px}.tools .soft{flex-basis:100%}}
+
+.history-line{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.history-line select{width:min(320px,100%);text-overflow:ellipsis}
+.history-line button,.meter-button{font-size:14px}
+.meter-button{background:var(--panel);border-color:var(--line);padding:7px 12px}
+.meter-button .soft{color:var(--ink)}.meter-button::after{content:' ›';color:var(--act)}
+.credit-meter{width:520px;max-width:calc(100vw - 24px)}
+.credit-meter section{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:10px;margin-top:20px}
+.credit-meter article{background:var(--panel);padding:12px;border-radius:10px}
+.credit-meter strong{display:block;font-size:22px}
+.stack td .copy-action{display:block;width:max-content;padding:4px 8px;margin:4px 0 0;min-height:32px;font-size:13px;color:var(--act);background:var(--panel)}
+.contact-action{max-width:100%;width:100%;min-width:0}.contact-action>a,.contact-action>span{display:block;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;padding-block:3px}
+@media(max-width:760px){.stack td .copy-action{min-height:44px}.meter-button{order:3}.history-line select{flex:1 1 175px}.history-line button{padding-inline:8px}}
 </style>
 <dialog id="manual" aria-labelledby="manual-title">
 <form method="dialog"><h2 id="manual-title">How to find contacts</h2><button autofocus>Close</button></form>
@@ -189,9 +202,12 @@ body:has(#manual[open]){overflow:hidden}
 <li><h3>See more people</h3><p>Choose <strong>All roles</strong>, clear the name and country fields, and keep the company website. Turn off <strong>Verified email only</strong> to include people without a verified email. Click <strong>Search</strong>. Use <strong>Next</strong> for more results.</p></li>
 <li><h3>Get an email or phone number</h3><p>Click <strong>Reveal</strong> in the Email or Phone column. For several people, tick their boxes first. Check the credit cost. Choose <strong>Spend credits</strong> to continue or <strong>Cancel</strong> to stop.</p></li>
 <li><h3>Find saved contacts</h3><p>Open <strong>Revealed contacts</strong>. Use the search box to find someone or click <strong>Download Excel</strong> to save the list.</p></li>
+<li><h3>Use a contact</h3><p>Click an email to open your mail app. Set Outlook as your default if you use Outlook. Tap a phone link to open the dialer. Use <strong>Copy contact</strong> for all visible details. Respect Do Not Call warnings.</p></li>
+<li><h3>Save time and check credits</h3><p>Recent companies lists your last 10 company searches in this browser. Click the credit balance for estimated usage. The app checks shared contacts before a reveal.</p></li>
+<li><h3>Restore a contact</h3><p>Deleting a saved contact moves it to Trash for everyone. Open <strong>Trash</strong> and choose <strong>Restore</strong> within 30 days.</p></li>
 </ol></dialog>
 <dialog id="dlg"><h2 id="dt"></h2><p id="db" style="margin:0"></p><div><button id="no">Cancel</button><button class="go" id="yes">Spend credits</button></div></dialog>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
-<script src="/app.js?v=manual1"></script>
+<script src="/app.js?v=tools7"></script>
 </body></html>
