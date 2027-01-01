@@ -65,7 +65,7 @@ function norm(p,country){
   linkedin:k.linkedin||p.linkedin_url||'',hasPhone:p.has_direct_phone==='Yes',req:k.req||'',noEmail:!!k.noEmail,noPhone:!!k.noPhone};
 }
 // Suggest saved accounts while typing. Directory calls need a separate confirmation.
-const companyInput=el('input',{type:'search',autocomplete:'off',placeholder:'e.g. Emirates Logistics',id:'company-name'});
+const companyInput=el('input',{type:'search',autocomplete:'off',placeholder:'e.g. ABC Company',id:'company-name'});
 const findBox=el('div'), nameBox=el('label',{className:'f',htmlFor:'company-name'},'Company name',companyInput);
 const directoryButton=el('button',{type:'button',textContent:'Search Apollo · 1 credit'});
 const companyStatus=el('small',{role:'status'}), optionsBox=el('div');
@@ -183,7 +183,7 @@ resetJobs();
 async function search(p=1){
  resetJobs();if(jobPage===1)loadJobs();
  if(!on)return;
- const doms=cleanDoms(); if(!doms.length){say('Enter a company website, such as emirateslogistics.com.');return}
+ const doms=cleanDoms(); if(!doms.length){say('Select a company or enter a website, such as example.com.');return}
  const my=++seq,country=$('ctry').value.trim(); page=p;
  say('');$('count').textContent='Searching Apollo\u2026';$('search').disabled=true;
  try{
@@ -318,7 +318,7 @@ function lock(){showPassword(false);on=false;$('app').hidden=true;$('login').hid
 async function enter(){
  const r=await api('contacts',null,'GET');
  kept.clear();r.contacts.forEach(c=>kept.set(c.id,c));
- on=true;$('login').hidden=true;$('app').hidden=false;$('lmsg').textContent='';chips();await search();credits();
+ on=true;$('login').hidden=true;$('app').hidden=false;$('lmsg').textContent='';chips();if(cleanDoms().length)await search();else{last='idle';draw()}credits();
 }
 $('login').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='';
  showPassword(false);try{await api('login',{password:$('pw').value});$('pw').value='';await enter()}catch(x){$('lmsg').textContent=x.message}};
