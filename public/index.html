@@ -22,8 +22,9 @@ small,.soft{color:var(--soft);font-size:14px}
 #login{max-width:360px;margin:18vh auto 0;padding:0 16px;display:grid;gap:16px}#lmsg{margin:0;color:var(--warn)}
 </style></head><body>
 <form id="login" hidden>
+<div class="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Day</button><button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Night</button></div>
 <h1>POC finder</h1>
-<label class="f">Password<input id="pw" type="password" autocomplete="current-password" required></label>
+<div class="password"><label for="pw">Password</label><div><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password" aria-controls="pw" title="Show password"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div></div>
 <button class="go">Sign in</button><p id="lmsg" role="alert"></p>
 </form>
 <main id="app" hidden>
@@ -35,7 +36,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--soft)}
 .tabs [aria-selected=true]{color:var(--ink);border-color:var(--act);font-weight:600}
 </style>
-<header><h1>POC finder</h1><div class="soft">Apollo credits left: <span id="credits">not loaded</span> <button id="out" style="margin-left:12px">Sign out</button></div></header>
+<header><h1>POC finder</h1><div class="tools"><div class="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Day</button><button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Night</button></div><div class="soft">Apollo credits left: <span id="credits">not loaded</span></div><button id="out">Sign out</button></div></header>
 <div class="tabs" role="tablist"><button role="tab" id="t-find" aria-selected="true">Find people</button><button role="tab" id="t-saved" aria-selected="false">Revealed contacts (<span id="nsaved">0</span>)</button></div>
 
 <style>
@@ -86,9 +87,37 @@ a{color:var(--act)}
 <style>
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);max-width:min(460px,calc(100vw - 32px));padding:24px}
 dialog::backdrop{background:#000a}dialog h2{margin:0 0 8px;font-size:22px;line-height:1.2}dialog div{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+
+/* Appearance and sign-in */
+.modes{display:inline-flex;gap:2px;padding:3px;background:var(--panel);border-radius:12px;align-items:center;justify-self:end;width:max-content}
+.modes button{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;padding:6px 12px;background:transparent;color:var(--soft);border-color:transparent}
+.modes span{font:21px/1 system-ui}.modes [aria-pressed=true]{background:var(--bg);border-color:var(--line);color:var(--ink);box-shadow:0 1px 3px #0001}
+#login{margin-top:clamp(16px,12vh,128px);padding-bottom:32px;gap:20px;max-width:396px}
+.password label{display:block;margin-bottom:6px;font-weight:500}.password>div{position:relative}#pw{width:100%;padding-right:52px;min-height:48px}#pw::-ms-reveal{display:none}
+#eye{display:grid;place-items:center;position:absolute;right:2px;top:2px;width:44px;padding:0;border:0;background:transparent;color:var(--soft)}#eye:hover{color:var(--act);background:var(--panel)}#eye:not(.revealed) .slash{display:none}
+header,.tools{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}.tools .soft{white-space:nowrap}#out{font-size:14px}
+main{max-width:1480px;padding-inline:clamp(14px,3vw,48px)}#bar>div{max-width:1384px}
+#filters{grid-template-columns:1.65fr 1.4fr 1fr auto}#roles button,.tabs button,#pager button,#bar button{white-space:nowrap}
+#roles button{font-size:15px}#roles button:hover:not([aria-pressed=true]){border-color:var(--act)}
+#pager{flex-wrap:wrap}#pg{white-space:nowrap}#bar{padding-bottom:calc(10px + env(safe-area-inset-bottom))}dialog div{flex-wrap:wrap}dialog{overflow-wrap:anywhere}
+@media(max-width:1100px){
+ #filters{grid-template-columns:1fr 1fr}#filters label:first-child{grid-column:auto}
+ .stack,.stack tbody{display:block}.stack thead{display:block}.stack thead th:not(:first-child){display:none}.stack thead tr{display:block;border:0;padding:0}.stack thead th:first-child{display:flex;align-items:center;width:auto;gap:10px;padding:10px 0;border:0}.stack thead th:first-child::after{content:'Select page'}
+ .stack:not(:has(tbody tr)) thead{display:none}.stack tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;padding:16px 0;border-bottom:1px solid var(--line)}
+ .stack td{display:grid;gap:2px;border:0;padding:0;width:auto!important;justify-items:start}.stack td::before{content:attr(data-l);margin:0;float:none;color:var(--soft);font-size:13px}.stack td:first-child{grid-column:1/-1;display:flex;gap:10px;align-items:center;min-height:36px}.stack td:empty{display:none}
+}
+@media(max-width:760px){
+ main{padding-top:16px;padding-bottom:calc(200px + env(safe-area-inset-bottom))}header{align-items:center;gap:8px}header h1{font-size:26px}.tools{display:contents}.tools .soft{order:3;flex:1 0 55%}#out{order:4}.modes button{padding-inline:9px}
+ #bar>div{display:grid;grid-template-columns:1fr auto;gap:6px}#bp{grid-column:1/-1}#be{grid-column:1;grid-row:2}#clear{grid-column:2;grid-row:2}#nsel{grid-column:1/-1}#bar{padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){
+ #filters,.stack tbody tr{grid-template-columns:1fr}#filters label:first-child{grid-column:auto}#xls{width:100%}.stack td{gap:4px}.stack tbody tr{gap:12px}.stack td button{max-width:100%}
+ .tabs{gap:0;justify-content:space-between}.tabs button{font-size:14px;padding:8px 5px}#roles button{font-size:14px;padding:8px 10px}#pager{justify-content:space-between;gap:6px;font-size:14px}#pager button{padding-inline:9px}dialog{padding:18px}
+}
+@media(max-width:359px){.tabs{display:grid;grid-template-columns:1fr}.tools .soft{font-size:13px}header h1{font-size:22px}.modes button{padding-inline:6px}#roles button{width:100%}}
 </style>
 <dialog id="dlg"><h2 id="dt"></h2><p id="db" style="margin:0"></p><div><button id="no">Cancel</button><button class="go" id="yes">Spend credits</button></div></dialog>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
-<script src="/app.js"></script>
+<script src="/app.js?v=appearance2"></script>
 </body></html>
