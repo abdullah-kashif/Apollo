@@ -22,10 +22,18 @@ You need an Apollo API key. In Apollo, open Settings, then Integrations, then AP
 3. In Project configuration, open Environment variables and add:
    - `APOLLO_API_KEY`: your Apollo key
    - `APP_PASSWORD`: a password of at least 12 characters for opening the site
+   - `ALLOWED_IP`: the allowed public IP address (see below)
 4. Open Deploys and trigger a new deploy, so the variables take effect.
 5. Open the site, sign in, and reveal **one** email first to confirm it works.
 
 Do not use Netlify's drag and drop upload. It skips the install step that the functions need.
+
+## Restrict access by IP address
+
+Netlify routes all paths through `netlify/edge-functions/ip-allowlist.js` before
+the password check. Set `ALLOWED_IP` to your public IP in Netlify. Missing
+or incorrect values block access. Update the variable and redeploy whenever
+your public IP changes. Keep actual addresses out of this repository.
 
 ## Costs
 
