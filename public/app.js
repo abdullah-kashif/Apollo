@@ -195,22 +195,96 @@ async function search(p=1){
  try{
   const r=await api('search',{q:$('q').value,domains:doms,country,titles:jobSelect.value?[jobSelect.value]:ROLES[role][1]||[],verified:$('ver').checked,page:p});
   if(my!==seq)return;
+  if(!busy)await syncContacts();
+  if(my!==seq)return;
+  updateRecent(doms.join(', '));
   if(jobKey===doms.join(','))addJobs(r.people||[]);
   total=r.total||0;rows=(r.people||[]).map(x=>norm(x,country));last='';
  }catch(e){if(my!==seq)return;rows=[];total=0;last='failed';say(e.message)}
  finally{if(my===seq)$('search').disabled=false}
  draw();
 }
-async function credits(){try{const r=await api('credits',null,'GET');if(r.left!=null)$('credits').textContent=Number(r.left).toLocaleString('en-US')}catch(_){}}
+// Browser-local search history. Only store domains, never contact information.
+const recentKey='poc-domains-v1';
+let recent=[];
+try { recent=JSON.parse(localStorage.getItem(recentKey)||'[]').filter(x=>typeof x==='string').slice(0,10); } catch {}
+const historySelect=el('select',{ariaLabel:'Recent company searches'});
+const forget=el('button',{type:'button',textContent:'Clear history'});
+const historyLine=el('section',{className:'history-line'},historySelect,forget);
+findBox.after(historyLine);
+function updateRecent(domain){
+ if(domain)recent=[domain,...recent.filter(x=>x!==domain)].slice(0,10);
+ historyLine.hidden=!recent.length;
+ historySelect.replaceChildren(new Option('Recent companies',''),...recent.map(x=>new Option(x,x)));
+ try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
+}
+forget.onclick=()=>{recent=[];updateRecent()};
+historySelect.onchange=()=>{
+ if(!historySelect.value)return;
+ $('dom').value=historySelect.value;companyInput.value='';clearCompany();
+ $('q').value='';$('ctry').value='';role=0;chips();resetJobs();jobSelect.value='';historySelect.value='';search();
+};
+updateRecent();
+const meter=el('dialog',{className:'credit-meter',ariaLabel:'Credit usage'});
+const meterBody=el('section'),meterNote=el('p',{className:'soft'});
+const meterClose=el('button',{type:'button',textContent:'Close',onclick:()=>meter.close()});
+meter.append(el('h2',{textContent:'Credit usage'}),meterBody,meterNote,meterClose);
+$('app').append(meter);
+const meterButton=el('button',{type:'button',className:'meter-button',ariaLabel:'View credit usage'});
+const oldCredit=$('credits').parentElement;oldCredit.replaceWith(meterButton);meterButton.append(oldCredit);
+meterButton.onclick=()=>{meter.showModal();credits()};
+async function credits(){
+ try{
+  const r=await api('credits',null,'GET');
+  const fmt=x=>x==null?'—':Number(x).toLocaleString('en-US');
+  meterButton.querySelector('#credits').textContent=fmt(r.left);
+  meterBody.replaceChildren(...[['Remaining',r.left],['Used today',r.daily],['Used this month',r.monthly]].map(([label,n])=>el('article',{},el('small',{textContent:label}),el('strong',{textContent:fmt(n)}))));
+  meterNote.textContent=r.since?'Estimated from drops in the shared Apollo balance since '+r.since+'. Pakistan time. Includes other account activity and counts changes when seen.':'Usage data unavailable. Try again later.';
+ }catch{meterNote.textContent='Could not refresh the balance. Close and reopen to retry.'}
+}
+async function syncContacts(){
+ const data=await api('contacts',null,'GET');
+ if(!on)return;
+ const latest=new Map(data.contacts.map(p=>[p.id,p]));
+ const gone=new Set([...kept.keys()].filter(id=>!latest.has(id)&&!unsaved));
+ for(const id of gone){kept.delete(id);sel.delete(id)}
+ for(const [id,p] of latest){kept.set(id,p);if(sel.has(id))sel.set(id,p)}
+ rows=rows.filter(p=>!gone.has(p.id)).map(p=>latest.get(p.id)||p);
+}
+let syncing=false;
+async function refreshShared(){
+ if(syncing||busy||!on||document.hidden||document.querySelector('dialog[open]'))return;
+ syncing=true;
+ try{const before=JSON.stringify([...kept.values()]);await syncContacts();if(!busy&&before!==JSON.stringify([...kept.values()]))draw()}catch{}finally{syncing=false}
+}
+window.addEventListener('focus',refreshShared);
+setInterval(refreshShared,60000);
+function copier(label,value){
+ const button=el('button',{type:'button',className:'copy-action',textContent:label,title:label});
+ button.onclick=async()=>{
+  try{await navigator.clipboard.writeText(value);button.textContent='Copied';setTimeout(()=>button.textContent=label,1400)}
+  catch{say('Copy unavailable. Select the text and copy it manually.')}
+ };
+ return button;
+}
+function fullContact(p){
+ return [p.name,p.title,p.company,[p.city,p.country].filter(Boolean).join(', '),p.email,...(p.phones||[]).map(x=>x.n+(x.dnc?' (Do Not Call)':'')),p.website,p.linkedin].filter(Boolean).join('\n');
+}
+function phoneAction(x){
+ const digits=String(x.n).replace(/[^0-9+]/g,'');
+ const text=x.n+(x.t?' ('+x.t.replace(/_/g,' ')+')':'');
+ const link=!x.dnc&&/^\+?\d{5,16}$/.test(digits)?el('a',{href:'tel:'+digits,textContent:text}):el('span',{textContent:text});
+ return el('section',{className:'contact-action'},link,copier('Copy phone',x.n));
+}
 const list=()=>{if(tab==='find')return rows;const q=$('sq').value.trim().toLowerCase();
  return [...kept.values()].filter(p=>!q||[p.name,p.title,p.company,p.city,p.country,p.email].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name))};
 function mailCell(p){
- if(p.email)return el('td',{},el('span',{textContent:p.email}),p.status==='verified'?el('span',{className:'ok',textContent:'Verified'}):el('span',{className:'bad',textContent:'Not verified'}));
+ if(p.email)return el('td',{},el('section',{className:'contact-action'},el('a',{textContent:p.email,href:'mailto:'+encodeURIComponent(p.email).replace('%40','@')}),copier('Copy email',p.email)),p.status==='verified'?el('span',{className:'ok',textContent:'Verified'}):el('span',{className:'bad',textContent:'Not verified'}));
  if(p.noEmail)return el('td',{},el('span',{className:'soft',textContent:'None found'}));
  return el('td',{},el('button',{textContent:'Reveal, 1 credit',disabled:busy||!on,onclick:()=>reveal([p],false)}));
 }
 function phoneCell(p){
- if(p.phones&&p.phones.length)return el('td',{},...p.phones.flatMap(x=>[el('div',{textContent:x.n+(x.t?' ('+x.t.replace(/_/g,' ')+')':'')}),x.dnc?el('span',{className:'bad',textContent:'Do Not Call list: check the rules before dialing'}):null]));
+ if(p.phones&&p.phones.length)return el('td',{},...p.phones.flatMap(x=>[phoneAction(x),x.dnc?el('span',{className:'bad',textContent:'Do Not Call list: check the rules before dialing'}):null]));
  if(p.req)return el('td',{},el('button',{textContent:'Check for result',disabled:busy||!on,onclick:()=>poll(p.req,[p.id])}));
  if(p.noPhone)return el('td',{},el('span',{className:'soft',textContent:'None found'}));
  return el('td',{},el('button',{textContent:`Reveal, up to ${1+PHONE} credits`,disabled:busy||!on,onclick:()=>reveal([p],true)}),el('small',{style:'display:block',textContent:p.hasPhone?'Phone on file':'Phone may exist'}));
@@ -222,6 +296,7 @@ function draw(){
   const c=el('input',{type:'checkbox',checked:sel.has(p.id),ariaLabel:'Select '+p.name,onchange:()=>{c.checked?sel.set(p.id,p):sel.delete(p.id);bar()}});
   const nm=el('td',{},el('b',{textContent:p.name||'Unnamed'}));
   if(/^https?:\/\/([a-z]+\.)?linkedin\.com\//i.test(p.linkedin))nm.append(el('br'),el('a',{href:p.linkedin.replace(/^http:/,'https:'),textContent:'LinkedIn',target:'_blank',rel:'noopener'}));
+  nm.append(copier('Copy contact',fullContact(p)));
   const tr=el('tr',{},el('td',{},c),nm,el('td',{textContent:p.title||'Not listed'}),el('td',{textContent:p.company}),
    el('td',{textContent:[p.city,p.country].filter(Boolean).join(', ')||'Shown after reveal'}),mailCell(p),phoneCell(p));
   const companyFirst = $('rows').closest('table').classList.contains('company-first');
@@ -324,8 +399,10 @@ async function keep(p){kept.set(p.id,p);rows=rows.map(x=>x.id===p.id?{...x,...p}
  try{await api('contacts',p,'PUT')}catch(_){unsaved=true}}
 async function reveal(v,phone){
  if(busy)return;
- v=v.filter(p=>phone?(needPhone(p)||needMail(p)):needMail(p));
- if(!v.length)return;
+ busy=true;
+ try{await syncContacts()}catch{say('Could not verify saved contacts. Please retry.');return}finally{busy=false;draw()}
+ v=v.map(cur).filter(p=>phone?(needPhone(p)||needMail(p)):needMail(p));
+ if(!v.length){say('Already checked. No credits spent.');return}
  if(v.length>50){say('Select 50 people or fewer for one reveal.');return}
  const max=phone?cost(v):v.length, n=v.length===1?v[0].name:v.length+' people';
  const abroad=v.filter(p=>p.country&&p.country!=='Pakistan').length,unknown=v.filter(p=>!p.country).length;
@@ -385,7 +462,7 @@ $('prev').onclick=()=>search(page-1);$('next').onclick=()=>search(page+1);
 $('all').onchange=e=>{list().forEach(p=>e.target.checked?sel.set(p.id,p):sel.delete(p.id));draw()};
 $('clear').onclick=()=>{sel.clear();draw()};
 $('be').onclick=()=>reveal([...sel.values()],false);$('bp').onclick=()=>reveal([...sel.values()],true);
-$('t-find').onclick=()=>show('find');$('t-saved').onclick=()=>show('saved');$('sq').oninput=()=>{sel.clear();draw()};$('xls').onclick=excel;
+$('t-find').onclick=()=>show('find');$('t-saved').onclick=()=>{show('saved');refreshShared()};$('sq').oninput=()=>{sel.clear();draw()};$('xls').onclick=excel;
 function lock(){showPassword(false);on=false;$('app').hidden=true;$('login').hidden=false;$('pw').focus()}
 async function enter(){
  const r=await api('contacts',null,'GET');
