@@ -241,10 +241,43 @@ function draw(){
  }else{$('pager').hidden=true;$('count').textContent=kept.size?`${L.length} of ${kept.size} revealed contacts`:'Nothing revealed yet. Reveal an email or phone under Find people and it stays here.'}
  $('xls').disabled=!L.length;bar();
 }
+const removeSelected=el('button',{type:'button',textContent:'Delete selected',hidden:true});
+removeSelected.style.cssText='background:#ac2525;color:white;border-color:#ac2525;grid-column:1/-1';
+$('bar').firstElementChild.append(removeSelected);
+const selectMatches=el('button',{type:'button',hidden:true});
+$('xls').before(selectMatches);
+selectMatches.onclick=()=>{if(busy)return;sel.clear();for(const p of list())sel.set(p.id,p);draw()};
+removeSelected.onclick=async()=>{
+ if(!on||busy||tab!=='saved')return;
+ const chosen=list().filter(p=>sel.has(p.id));
+ if(!chosen.length)return;
+ const label=chosen.length===1?'1 contact':chosen.length+' contacts';
+ const detail=chosen.length===kept.size?'This is the entire saved list. ':'';
+ const names=chosen.slice(0,3).map(p=>p.name||'Unnamed').join(', ')+(chosen.length>3?' and '+(chosen.length-3)+' more':'');
+ const confirmed=await ask('Are you sure?',detail+'Delete '+label+' from Revealed contacts for ALL users? This cannot be undone. Deleting will not refund credits. Selected: '+names+'. Choose Cancel to keep them.', 'Delete '+label);
+ if(!confirmed||busy||!on||tab!=='saved')return;
+ busy=true;draw();let removed=0;
+ try{
+  for(let i=0;i<chosen.length;i+=25){
+   const ids=chosen.slice(i,i+25).map(p=>p.id);
+   const result=await api('contacts',{ids},'DELETE');
+   for(const id of result.deleted){kept.delete(id);sel.delete(id);removed++}
+   rows=rows.filter(p=>!result.deleted.includes(p.id));
+  }
+  say(removed===chosen.length?'Deleted '+label+' from the shared list.':'Deleted '+removed+' of '+chosen.length+'. Refresh to check the list.');
+ }catch{say('Could not confirm all deletions. Refresh to check the shared list.')}
+ finally{busy=false;draw()}
+};
 function bar(){
  const L=list();$('all').checked=L.length>0&&L.every(p=>sel.has(p.id));
  $('bar').hidden=!sel.size;$('nsel').textContent=sel.size+' selected';
  const v=[...sel.values()],e=v.filter(needMail),f=v.filter(needPhone);
+ const saved=tab==='saved';
+ selectMatches.hidden=!saved||!L.length;
+ selectMatches.textContent=($('sq').value.trim()?'Select matches':'Select all')+' ('+L.length+')';
+ selectMatches.disabled=busy;
+ removeSelected.hidden=!saved||!sel.size;removeSelected.disabled=busy||!on;
+ $('be').hidden=saved&&!e.length;$('bp').hidden=saved&&!(e.length||f.length);
  $('be').textContent=`Reveal ${e.length} emails, up to ${e.length} credits`;$('bp').textContent=`Reveal emails and phones, up to ${cost(v)} credits`;
  $('be').disabled=busy||!on||!e.length;$('bp').disabled=busy||!on||!(e.length||f.length);
 }
@@ -253,7 +286,7 @@ const needMail=p=>{p=cur(p);return !p.email&&!p.noEmail};
 const needPhone=p=>{p=cur(p);return !(p.phones&&p.phones.length)&&!p.req&&!p.noPhone};
 const cost=v=>v.filter(needPhone).length*(1+PHONE)+v.filter(p=>!needPhone(p)&&needMail(p)).length;
 const ask=(t,b,action='Spend credits')=>new Promise(r=>{$('yes').textContent=action;$('dt').textContent=t;$('db').textContent=b;const d=$('dlg');let a=false;
- $('yes').onclick=()=>{a=true;d.close()};$('no').onclick=()=>d.close();d.onclose=()=>r(a);d.showModal()});
+ $('yes').onclick=()=>{a=true;d.close()};$('no').onclick=()=>d.close();d.onclose=()=>r(a);d.showModal();$('no').focus()});
 async function keep(p){kept.set(p.id,p);rows=rows.map(x=>x.id===p.id?{...x,...p}:x);if(sel.has(p.id))sel.set(p.id,p);
  try{await api('contacts',p,'PUT')}catch(_){unsaved=true}}
 async function reveal(v,phone){
@@ -319,7 +352,7 @@ $('prev').onclick=()=>search(page-1);$('next').onclick=()=>search(page+1);
 $('all').onchange=e=>{list().forEach(p=>e.target.checked?sel.set(p.id,p):sel.delete(p.id));draw()};
 $('clear').onclick=()=>{sel.clear();draw()};
 $('be').onclick=()=>reveal([...sel.values()],false);$('bp').onclick=()=>reveal([...sel.values()],true);
-$('t-find').onclick=()=>show('find');$('t-saved').onclick=()=>show('saved');$('sq').oninput=draw;$('xls').onclick=excel;
+$('t-find').onclick=()=>show('find');$('t-saved').onclick=()=>show('saved');$('sq').oninput=()=>{sel.clear();draw()};$('xls').onclick=excel;
 function lock(){showPassword(false);on=false;$('app').hidden=true;$('login').hidden=false;$('pw').focus()}
 async function enter(){
  const r=await api('contacts',null,'GET');
