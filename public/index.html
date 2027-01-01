@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>POC finder</title>
+<title>Contact Atlas</title>
 <link rel="icon" type="image/svg+xml" href="/apollo.svg?v=yellow">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -21,10 +21,17 @@ small,.soft{color:var(--soft);font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #login{max-width:360px;margin:18vh auto 0;padding:0 16px;display:grid;gap:16px}#lmsg{margin:0;color:var(--warn)}
+
+.brand{display:flex;align-items:center;gap:12px;white-space:nowrap;font-weight:700;letter-spacing:-.045em;font-size:clamp(25px,2.2vw,34px);line-height:1.2;color:light-dark(#101d38,#f5f7ff)}
+.brand b{font-weight:700;color:light-dark(#1459bc,#ffd43b)}
+.brand img{flex:none;box-shadow:0 2px 5px #101d3814;border-radius:24%}
+#login .brand{font-size:32px;margin-bottom:8px}
+@media(max-width:760px){header .brand{font-size:24px;gap:8px}header .brand img{width:36px;height:36px}}
+@media(max-width:420px){header .brand{flex-basis:100%;margin-bottom:6px}header .modes{order:2}header .meter-button{order:3}}
 </style></head><body>
 <form id="login" hidden>
 <div class="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Day</button><button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Night</button></div>
-<h1>POC finder</h1>
+<h1 class="brand"><img src="/apollo.svg?v=yellow" alt="" width="46" height="46"><span>Contact <b>Atlas</b></span></h1>
 <div class="password"><label for="pw">Password</label><div><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password" aria-controls="pw" title="Show password"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div></div>
 <button class="go">Sign in</button><p id="lmsg" role="alert"></p>
 </form>
@@ -37,7 +44,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--soft)}
 .tabs [aria-selected=true]{color:var(--ink);border-color:var(--act);font-weight:600}
 </style>
-<header><h1>POC finder</h1><div class="tools"><div class="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Day</button><button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Night</button></div><div class="soft">Apollo credits left: <span id="credits">not loaded</span></div><button type="button" id="manual-open" aria-haspopup="dialog" aria-controls="manual">Manual</button><button id="out">Sign out</button></div></header>
+<header><h1 class="brand"><img src="/apollo.svg?v=yellow" alt="" width="46" height="46"><span>Contact <b>Atlas</b></span></h1><div class="tools"><div class="modes" role="group" aria-label="Appearance"><button type="button" data-mode="light"><span aria-hidden="true">☀</span> Day</button><button type="button" data-mode="dark"><span aria-hidden="true">☾</span> Night</button></div><div class="soft">Apollo credits left: <span id="credits">not loaded</span></div><button type="button" id="manual-open" aria-haspopup="dialog" aria-controls="manual">Manual</button><button id="out">Sign out</button></div></header>
 <div class="tabs" role="tablist"><button role="tab" id="t-find" aria-selected="true">Find people</button><button role="tab" id="t-saved" aria-selected="false">Revealed contacts (<span id="nsaved">0</span>)</button></div>
 
 <style>
