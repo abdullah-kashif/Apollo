@@ -73,12 +73,15 @@ findBox.style.cssText='display:flex;gap:8px 12px;align-items:end;flex-wrap:wrap;
 nameBox.style.cssText='flex:1 1 280px;max-width:520px';
 companyStatus.style.cssText='flex:1 1 220px;align-self:center';
 optionsBox.style.cssText='flex:1 0 100%;max-height:240px;overflow:auto;display:grid;gap:4px';
-findBox.append(nameBox,directoryButton,companyStatus,optionsBox);$('filters').before(findBox);
+findBox.id='company-lookup';
+const domainLabel=$('dom').closest('label');
+$('dom').setAttribute('form','filters');
+findBox.append(nameBox,domainLabel,directoryButton,companyStatus,optionsBox);$('filters').before(findBox);
 const normalizeCompany=value=>value.toLowerCase().replace(/[.,()]/g,' ').replace(/\s+/g,' ').trim().replace(/(?:^| )(?:pvt|private|ltd|limited|inc|llc|plc|corp|corporation)(?: (?:ltd|limited))?$/,'').trim();
 const companyCache=new Map();let companySeq=0,companyTimer;
 function clearCompany(){
  clearTimeout(companyTimer);companySeq++;optionsBox.replaceChildren();directoryButton.disabled=true;
- companyStatus.textContent='Search saved companies for free, or enter a website below.';
+ companyStatus.textContent='Saved matches are free.';
 }
 clearCompany();
 $('dom').addEventListener('input',()=>{companyInput.value='';clearCompany()});
@@ -132,6 +135,7 @@ const jobLabel=el('label',{className:'f',htmlFor:'designation'},'Designation',jo
 jobLabel.style.cssText='flex:1 1 250px;max-width:520px;width:100%';
 jobSelect.style.cssText='width:100%;font-size:16px;color:var(--ink);text-overflow:ellipsis';
 jobInfo.style.cssText='flex:1 1 220px;align-self:center';
+jobPanel.id='job-tools';
 jobPanel.append(jobLabel,jobMore,jobInfo);
 $('filters').after(jobPanel);
 let jobKey='',jobPage=1,jobSeq=0;
