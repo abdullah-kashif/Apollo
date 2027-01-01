@@ -116,6 +116,30 @@ main{max-width:1480px;padding-inline:clamp(14px,3vw,48px)}#bar>div{max-width:138
  .tabs{gap:0;justify-content:space-between}.tabs button{font-size:14px;padding:8px 5px}#roles button{font-size:14px;padding:8px 10px}#pager{justify-content:space-between;gap:6px;font-size:14px}#pager button{padding-inline:9px}dialog{padding:18px}
 }
 @media(max-width:359px){.tabs{display:grid;grid-template-columns:1fr}.tools .soft{font-size:13px}header h1{font-size:22px}.modes button{padding-inline:6px}#roles button{width:100%}}
+
+.stack td:nth-child(4){white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+@media(max-width:1100px){.stack td:nth-child(4){display:block;max-width:100%}.stack td:nth-child(4)::before{display:block;margin-bottom:4px}}
+/* Give contact actions their natural width before distributing the other columns. */
+main{max-width:1840px;padding-inline:clamp(12px,1.5vw,28px)}
+#bar>div{max-width:1784px}
+.stack td button,.stack td:nth-child(7) small{white-space:nowrap}
+.stack td button{padding-inline:10px}
+.stack td:nth-child(7) small{margin-top:4px}
+.stack td:nth-child(7) div{word-break:normal;overflow-wrap:break-word}
+@media(min-width:1101px){
+ .stack :is(th,td){padding-inline:6px}
+ .stack :is(th,td):nth-child(4){width:22%}
+ .stack td:nth-child(4){max-width:1px}
+ .stack :is(th,td):nth-child(5){width:11%}
+ .stack :is(th,td):nth-child(6){min-width:146px;width:17%}
+ .stack :is(th,td):nth-child(7){min-width:192px;width:15%}
+ .stack td:nth-child(7) div{white-space:nowrap}
+}
+@media(max-width:760px){
+ #bar>div{grid-template-columns:minmax(0,1fr) auto}
+ #bar button{padding-inline:8px;font-size:14px;white-space:normal;text-wrap:balance}
+ #bar span{font-size:14px}
+}
 </style>
 <dialog id="dlg"><h2 id="dt"></h2><p id="db" style="margin:0"></p><div><button id="no">Cancel</button><button class="go" id="yes">Spend credits</button></div></dialog>
 </main>
