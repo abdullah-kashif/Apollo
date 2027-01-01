@@ -51,7 +51,7 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--soft)}label.f input{colo
 </style>
 <section id="find">
 <form id="filters">
-<label class="f">Search name or job title<input id="q" type="search" placeholder="e.g. sales, import, manager" autocomplete="off"></label>
+<label class="f">Name or job title<input id="q" type="search" placeholder="e.g. sales, import, manager" autocomplete="off"></label>
 <label class="f">Company website<input id="dom" value="emirateslogistics.com" autocomplete="off" spellcheck="false"></label>
 <label class="f">Country<input id="ctry" list="clist" placeholder="All countries" autocomplete="off"></label>
 <button class="go" id="search">Search</button>
@@ -140,9 +140,33 @@ main{max-width:1840px;padding-inline:clamp(12px,1.5vw,28px)}
  #bar button{padding-inline:8px;font-size:14px;white-space:normal;text-wrap:balance}
  #bar span{font-size:14px}
 }
+
+#company-lookup{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:5px 12px!important;margin-bottom:14px!important}
+#company-lookup label{max-width:none!important}
+#company-lookup small,#company-lookup>div{grid-column:1/-1;overflow-wrap:anywhere}
+#company-lookup>div:empty{display:none!important}
+#company-lookup>button{white-space:nowrap;background:var(--panel);font-size:14px;min-height:46px}
+#filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 185px}
+#company-lookup>button{width:185px}
+#job-tools label{max-width:344px!important}
+#job-tools small{align-self:end!important;padding-bottom:11px}
+@media(min-width:1101px){.stack :is(th,td):nth-child(5){width:16%}}
+@media(max-width:820px){
+ #company-lookup,#filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #company-lookup>button{grid-row:2;grid-column:2;justify-self:end;max-width:100%}
+ #company-lookup small{grid-row:2;grid-column:1}
+ #filters button{grid-column:1/-1}
+}
+@media(max-width:560px){
+ #company-lookup,#filters{grid-template-columns:1fr}
+ #company-lookup>button,#company-lookup small{grid-column:1;grid-row:auto;width:100%}
+ #company-lookup{gap:9px!important}
+ #job-tools label{max-width:none!important;flex-basis:100%!important}
+ #job-tools small{flex:1 1 120px!important;padding-bottom:0;align-self:center!important}
+}
 </style>
 <dialog id="dlg"><h2 id="dt"></h2><p id="db" style="margin:0"></p><div><button id="no">Cancel</button><button class="go" id="yes">Spend credits</button></div></dialog>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
-<script src="/app.js?v=company4"></script>
+<script src="/app.js?v=lookup5"></script>
 </body></html>
