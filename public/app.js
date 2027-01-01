@@ -121,7 +121,7 @@ const cur=p=>({...p,...(kept.get(p.id)||{})});
 const needMail=p=>{p=cur(p);return !p.email&&!p.noEmail};
 const needPhone=p=>{p=cur(p);return !(p.phones&&p.phones.length)&&!p.req&&!p.noPhone};
 const cost=v=>v.filter(needPhone).length*(1+PHONE)+v.filter(p=>!needPhone(p)&&needMail(p)).length;
-const ask=(t,b)=>new Promise(r=>{$('dt').textContent=t;$('db').textContent=b;const d=$('dlg');let a=false;
+const ask=(t,b,action='Spend credits')=>new Promise(r=>{$('yes').textContent=action;$('dt').textContent=t;$('db').textContent=b;const d=$('dlg');let a=false;
  $('yes').onclick=()=>{a=true;d.close()};$('no').onclick=()=>d.close();d.onclose=()=>r(a);d.showModal()});
 async function keep(p){kept.set(p.id,p);rows=rows.map(x=>x.id===p.id?{...x,...p}:x);if(sel.has(p.id))sel.set(p.id,p);
  try{await api('contacts',p,'PUT')}catch(_){unsaved=true}}
@@ -197,5 +197,10 @@ async function enter(){
 }
 $('login').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='';
  showPassword(false);try{await api('login',{password:$('pw').value});$('pw').value='';await enter()}catch(x){$('lmsg').textContent=x.message}};
-$('out').onclick=async()=>{try{await api('login',null,'DELETE')}catch(_){}kept.clear();rows=[];location.reload()};
+$('out').onclick=async()=>{
+ if(!await ask('Sign out?', 'Are you sure you want to sign out?', 'Sign out')) return;
+ try { await api('login',null,'DELETE'); }
+ catch { alert('Could not sign out. Please try again.'); return; }
+ kept.clear();rows=[];location.reload();
+};
 enter().catch(e=>{lock();if(!/Sign in|session/.test(e.message))$('lmsg').textContent=e.message});
