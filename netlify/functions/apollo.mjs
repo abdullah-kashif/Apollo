@@ -51,6 +51,47 @@ async function changeTrash(b,restore) {
   return json({[restore?'restored':'deleted']:changes.map(x=>x.value).filter(Boolean)});
 }
 
+// Keep shared balance changes by Pakistan calendar day. Ignore top-ups.
+async function usage(left) {
+  const store=getStore({name:'credit-meter',consistency:'strong'});
+  for(let i=0;i<4;i++){
+    const record=await store.getWithMetadata('meter',{type:'json'});
+    const day=new Date(Date.now()+5*3600000).toISOString().slice(0,10);
+    const month=day.slice(0,7), old=record?.data;
+    const delta=old?Math.max(0,old.left-left):0;
+    const data={day,month,left,since:old?.since||day,
+      daily:(old?.day===day?old.daily:0)+delta,
+      monthly:(old?.month===month?old.monthly:0)+delta};
+    if(old?.left===left && old.day===day)return old;
+    const saved=await store.setJSON('meter',data,record?{onlyIfMatch:record.etag}:{onlyIfNew:true});
+    if(saved.modified)return data;
+    // Never apply an older balance after a concurrent update.
+    return await store.get('meter',{type:'json'});
+  }
+}
+async function reserve(ids,phone){
+  const locks=getStore({name:'reveal-guards',consistency:'strong'}), store=contacts();
+  const held=[];
+  try {
+    for(const id of [...ids].sort()){
+      const old=await locks.getWithMetadata(id,{type:'json'});
+      if(old?.data?.until>Date.now())return 'A lookup is already in progress. Check saved contacts in a minute.';
+      const result=await locks.setJSON(id,{until:Date.now()+60000},old?{onlyIfMatch:old.etag}:{onlyIfNew:true});
+      if(!result.modified)return 'Another lookup started. Refresh the shared list.';
+      held.push([id,result.etag]);
+    }
+    for(const id of ids){
+      const p=await store.get(id,{type:'json'});
+      if(!p?.id)continue;
+      if(p.deletedAt){if(Date.now()-p.deletedAt<retention)return 'This contact is in Trash. Restore it instead.';continue}
+      if(phone ? (p.phones?.length||p.req||p.noPhone) : (p.email||p.noEmail))return 'Contact already checked. Refresh the shared list before continuing.';
+    }
+    held.length=0;
+    return '';
+  }finally{
+    await Promise.allSettled(held.filter(x=>x[1]).map(([id,etag])=>locks.setJSON(id,{until:0},{onlyIfMatch:etag})));
+  }
+}
 const routes = {
   async 'POST companies'(b) {
     const name = String(b.name || '').trim().slice(0,120);
@@ -90,6 +131,9 @@ const routes = {
   async 'POST reveal'(b) {
     const ids = strings(b.ids, 11);
     if (!ids.length || ids.length > 10 || !ids.every(i => ID.test(i))) return json({ error: 'Send 1 to 10 valid people.' }, 400);
+    if(new Set(ids).size!==ids.length)return json({error:'Select each person only once.'},400);
+    const block=await reserve(ids,b.phone===true);
+    if(block)return json({error:block},409);
     const q = b.phone === true ? { reveal_phone_number: true, poll_only: true } : {};
     const r = await apollo('POST', '/people/bulk_match', q, { details: ids.map(id => ({ id })) });
     if (r.status !== 200) return fail(r);
@@ -118,7 +162,10 @@ const routes = {
 
   async 'GET credits'() {
     const r = await apollo('GET', '/users/api_profile', { include_credit_usage: true });
-    return r.status === 200 ? json({ left: r.data.num_credits_remaining ?? null }) : fail(r);
+    if(r.status!==200)return fail(r);
+    const left=r.data.num_credits_remaining??null;
+    if(left==null||!Number.isFinite(Number(left)))return json({left:null});
+    try{return json(await usage(Number(left)))}catch{return json({left})}
   },
 
   async 'GET contacts'() {
